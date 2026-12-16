@@ -32,7 +32,7 @@ cat /etc/hosts
 
 ➕ Если строки с публичным IP и FQDN нет — добавьте в `/etc/hosts` (подставьте свой IP и имя):
 ```
-203.0.113.10   server1.вашдомен.tld server1
+192.168.1.100   server1.вашдомен.tld server1
 ```
 
 ✅ **Чек:** `hostname --ip-address` показывает публичный IP.
