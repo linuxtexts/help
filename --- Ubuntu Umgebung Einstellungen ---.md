@@ -540,9 +540,10 @@ endfunction
 escape ^Kk
 bindkey "^[k" command
 
-altscreen on
 term screen-256color
 defutf8 on
+altscreen on
+defscrollback 10000
 caption always "%{= dd}%=%-w%{= gW}%n %t%{-}%+w%="
 termcapinfo xterm* 'ti=\E[?1049h\E]4;2;rgb\0723a/7d/44\007:te=\E]104;2\007\E[?1049l'
 autotitle off
