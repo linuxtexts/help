@@ -1,0 +1,21 @@
+ls -l /dev/disk/by-id/ | grep nvme | grep -v part
+NAME=data2                                         # data2, data3, …
+DATA=/dev/disk/by-id/nvme-<МОДЕЛЬ>_<СЕРИЙНЫЙ>      # новый диск
+lsblk -o NAME,MODEL,SIZE "$DATA"                   # точно новый? точно не системный?
+
+wipefs -a "$DATA"-part* 2>/dev/null
+wipefs -a "$DATA"
+blkdiscard "$DATA"
+printf 'label: gpt\ntype=CA7D7CCB-63ED-4C53-861C-1742536059CC, name="%s"\n' "$NAME" | sfdisk "$DATA"
+udevadm settle
+
+cryptsetup luksFormat --type luks2 --label "$NAME" "$DATA"-part1
+(umask 077; dd if=/dev/urandom of=/etc/luks-keys/$NAME.key bs=64 count=1)
+cryptsetup luksAddKey --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$DATA"-part1 /etc/luks-keys/$NAME.key
+cryptsetup luksHeaderBackup "$DATA"-part1 --header-backup-file /root/$NAME-header.img
+
+UUID=$(blkid -s UUID -o value "$DATA"-part1)
+echo "${NAME}_crypt UUID=$UUID /etc/luks-keys/$NAME.key luks,discard" >> /etc/crypttab
+systemctl daemon-reload
+systemctl start systemd-cryptsetup@${NAME}_crypt.service
+ls -l /dev/mapper/${NAME}_crypt
