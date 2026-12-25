@@ -1,3 +1,9 @@
+cat /etc/crypttab
+cp /boot/initrd.img-$(uname -r) /boot/initrd.img-$(uname -r).bak
+sed -i.bak 's|x-initrd.attach$|x-initrd.attach,keyscript=/usr/local/sbin/tpm2-pin-unlock|' /etc/crypttab
+cat /etc/crypttab
+
+
 16.4.2. Диск для `tank`: с файлом-ключом
 
 > **Файл-ключ (`.key`) для шифрования не обязателен:** он нужен только для автоматического открытия диска при загрузке. Отдельному диску не нужен — [16.4.1](#s16-4-1).
