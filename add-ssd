@@ -1,21 +1,26 @@
-ls -l /dev/disk/by-id/ | grep nvme | grep -v part
-NAME=data2                                         # data2, data3, …
-DATA=/dev/disk/by-id/nvme-<МОДЕЛЬ>_<СЕРИЙНЫЙ>      # новый диск
-lsblk -o NAME,MODEL,SIZE "$DATA"                   # точно новый? точно не системный?
+16.4.2. Диск для `tank`: с файлом-ключом
 
-wipefs -a "$DATA"-part* 2>/dev/null
-wipefs -a "$DATA"
-blkdiscard "$DATA"
-printf 'label: gpt\ntype=CA7D7CCB-63ED-4C53-861C-1742536059CC, name="%s"\n' "$NAME" | sfdisk "$DATA"
-udevadm settle
+> **Файл-ключ (`.key`) для шифрования не обязателен:** он нужен только для автоматического открытия диска при загрузке. Отдельному диску не нужен — [16.4.1](#s16-4-1).
 
-cryptsetup luksFormat --type luks2 --label "$NAME" "$DATA"-part1
+Диски `tank` должны открываться сами при загрузке. Иначе зеркало стартует без второго диска, а RAIDZ1 без двух дисков не соберётся, и Immich не запустится. Ключ лежит на зашифрованном корне: без PIN или пароля LUKS до него не добраться.
+
+Для каждого диска — своё имя (`data2`, `data3`, …) и свой ключевой файл. Пароль можно взять тот же, что у SN770M: один пароль на бумаге для всех дисков данных.
+
+После шага 3 создать ключ и добавить его в LUKS (спросит пароль диска):
+
+```bash
 (umask 077; dd if=/dev/urandom of=/etc/luks-keys/$NAME.key bs=64 count=1)
 cryptsetup luksAddKey --pbkdf pbkdf2 --pbkdf-force-iterations 1000 "$DATA"-part1 /etc/luks-keys/$NAME.key
-cryptsetup luksHeaderBackup "$DATA"-part1 --header-backup-file /root/$NAME-header.img
+```
 
+Сделать копию заголовка (шаг 4), затем включить автооткрытие:
+
+```bash
 UUID=$(blkid -s UUID -o value "$DATA"-part1)
 echo "${NAME}_crypt UUID=$UUID /etc/luks-keys/$NAME.key luks,discard" >> /etc/crypttab
 systemctl daemon-reload
 systemctl start systemd-cryptsetup@${NAME}_crypt.service
 ls -l /dev/mapper/${NAME}_crypt
+```
+
+Повторить для второго диска с `NAME=data3`. Копии заголовков `/root/data*-header.img` унести с сервера.
