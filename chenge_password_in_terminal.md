@@ -1,3 +1,4 @@
+```bash
 cd "/sys/class/firmware-attributes/hp-bioscfg/authentication/Setup Password"
 read -rsp "Текущий пароль: " OLD; echo
 read -rsp "Новый пароль: " NEW; echo
@@ -10,3 +11,4 @@ else
   echo "Новый пароль пуст или не совпадает, ничего не изменено"
 fi
 unset OLD NEW NEW2
+```
