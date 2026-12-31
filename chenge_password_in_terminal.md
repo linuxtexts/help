@@ -12,3 +12,7 @@ else
 fi
 unset OLD NEW NEW2
 ```
+## Check
+```
+systemctl reboot --firmware-setup
+```
